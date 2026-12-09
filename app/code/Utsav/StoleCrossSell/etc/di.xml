@@ -5,6 +5,7 @@
         <arguments>
             <argument name="commands" xsi:type="array">
                 <item name="utsav_stole_fbt_sync" xsi:type="object">Utsav\StoleCrossSell\Console\Command\SyncCommand</item>
+                <item name="utsav_crosssell_import" xsi:type="object">Utsav\StoleCrossSell\Console\Command\ImportCommand</item>
             </argument>
         </arguments>
     </type>
@@ -13,6 +14,12 @@
             <argument name="sync" xsi:type="object">Utsav\StoleCrossSell\Model\Sync\Proxy</argument>
             <argument name="collectionFactory" xsi:type="object">Magento\Catalog\Model\ResourceModel\Product\CollectionFactory\Proxy</argument>
             <argument name="appState" xsi:type="object">Magento\Framework\App\State\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Utsav\StoleCrossSell\Console\Command\ImportCommand">
+        <arguments>
+            <argument name="writer" xsi:type="object">Utsav\StoleCrossSell\Model\CrossSellWriter\Proxy</argument>
+            <argument name="resource" xsi:type="object">Magento\Framework\App\ResourceConnection\Proxy</argument>
         </arguments>
     </type>
 </config>

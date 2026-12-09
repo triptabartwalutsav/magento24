@@ -32,5 +32,12 @@ Other options:
     bin/magento utsav:stole-fbt:sync --sku=SAR1001 --sku=SAR1002
     bin/magento utsav:stole-fbt:sync --remove              # undo: remove the rule's stole again
 
+## Upload a cross-sell CSV from the terminal
+CSV with columns `sku,crosssell_skus` (e.g. `SAR1001,"MTE3038"` or `SAR1001,"A,B,MTE3038"`).
+Each SKU is appended to the product's existing cross-sells; existing links are left alone.
+
+    bin/magento utsav:crosssell:import var/import/crosssell.csv --dry-run   # check first
+    bin/magento utsav:crosssell:import var/import/crosssell.csv
+
 Products saved in the admin get their stole appended automatically.
 After changes: `bin/magento cache:clean full_page block_html`.
