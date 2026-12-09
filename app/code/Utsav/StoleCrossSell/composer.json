@@ -1,0 +1,12 @@
+{
+    "name": "utsav/module-stole-cross-sell",
+    "description": "Appends the color-matched stole to each eligible product's cross-sells (FBT section)",
+    "type": "magento2-module",
+    "require": {
+        "magento/module-catalog": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": {"Utsav\\StoleCrossSell\\": ""}
+    }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="utsav_stole_fbt_sync" xsi:type="object">Utsav\StoleCrossSell\Console\Command\SyncCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Utsav\StoleCrossSell\Console\Command\SyncCommand">
+        <arguments>
+            <argument name="sync" xsi:type="object">Utsav\StoleCrossSell\Model\Sync\Proxy</argument>
+            <argument name="collectionFactory" xsi:type="object">Magento\Catalog\Model\ResourceModel\Product\CollectionFactory\Proxy</argument>
+            <argument name="appState" xsi:type="object">Magento\Framework\App\State\Proxy</argument>
+        </arguments>
+    </type>
+</config>

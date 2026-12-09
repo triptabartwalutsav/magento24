@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="utsav_stole_fbt" translate="label" sortOrder="900" showInDefault="1">
+            <label>Stole FBT Cross-sell</label>
+            <tab>catalog</tab>
+            <resource>Utsav_StoleCrossSell::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1">
+                <label>General</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Append Stole on Product Save</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Appends the color-matched stole to the product's cross-sells (FBT). Existing cross-sells are kept.</comment>
+                </field>
+                <field id="color_attribute" translate="label comment" type="text" sortOrder="20" showInDefault="1">
+                    <label>Parent Color Attribute Code</label>
+                    <comment>Product attribute that holds the parent color, e.g. parent_color.</comment>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
