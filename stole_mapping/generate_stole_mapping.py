@@ -2,7 +2,8 @@
 """
 Stole -> Parent product mapping generator.
 
-Reads a catalog CSV (e.g. Magento product export) and writes the CSV to load
+Reads a catalog CSV (e.g. Magento product export) and writes the mapping as CSV
+and as a MySQL script (CREATE TABLE + INSERT) to load
 into the DB, following these rules:
 
 1. Color match: a stole maps only to parent products with the SAME parent color.
@@ -114,10 +115,57 @@ def eligible(placement):
     return True
 
 
+def sql_str(v):
+    return "'" + str(v).replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def write_sql(path, table, rows, batch_size):
+    """MySQL script: create table (if missing) and insert rows in batches.
+    Re-running is safe: an existing (stole_sku, parent_sku) pair is updated, not duplicated."""
+    t = "`" + table.replace("`", "") + "`"
+    cols = "(`stole_sku`, `parent_sku`, `color`, `parent_category`, `parent_type`, `parent_subtype`, `position`)"
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(f"""-- Stole -> parent product mapping ({len(rows)} rows)
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS {t} (
+  `entity_id`       INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `stole_sku`       VARCHAR(64)  NOT NULL,
+  `parent_sku`      VARCHAR(64)  NOT NULL,
+  `color`           VARCHAR(64)  NOT NULL,
+  `parent_category` VARCHAR(64)  NOT NULL,
+  `parent_type`     VARCHAR(128) NULL,
+  `parent_subtype`  VARCHAR(128) NULL,
+  `position`        INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at`      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`entity_id`),
+  UNIQUE KEY `UNQ_STOLE_PARENT` (`stole_sku`, `parent_sku`),
+  KEY `IDX_PARENT_SKU` (`parent_sku`),
+  KEY `IDX_COLOR` (`color`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Stole to parent product mapping by color';
+
+START TRANSACTION;
+""")
+        for i in range(0, len(rows), batch_size):
+            vals = ",\n".join(
+                "(" + ", ".join(
+                    "NULL" if (j in (4, 5) and v == "") else (str(v) if j == 6 else sql_str(v))
+                    for j, v in enumerate(r)) + ")"
+                for r in rows[i:i + batch_size])
+            f.write(f"\nINSERT INTO {t} {cols} VALUES\n{vals}\n"
+                    "ON DUPLICATE KEY UPDATE `color` = VALUES(`color`), `parent_category` = VALUES(`parent_category`),\n"
+                    "  `parent_type` = VALUES(`parent_type`), `parent_subtype` = VALUES(`parent_subtype`), "
+                    "`position` = VALUES(`position`);\n")
+        f.write("\nCOMMIT;\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("catalog_csv")
     ap.add_argument("-o", "--out-dir", default=".")
+    ap.add_argument("--table", default="stole_product_mapping", help="DB table name for the SQL file")
+    ap.add_argument("--batch-size", type=int, default=1000, help="rows per INSERT statement")
     ap.add_argument("--sku-col", default="sku")
     ap.add_argument("--color-col", default="parent_color")
     ap.add_argument("--category-col", default="categories")
@@ -175,6 +223,7 @@ def main():
     flat_path = os.path.join(a.out_dir, "stole_product_mapping.csv")
     mag_path = os.path.join(a.out_dir, "magento_crosssell_import.csv")
     n = 0
+    sql_rows = []
     by_parent = defaultdict(list)
     with open(flat_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -184,6 +233,7 @@ def main():
                 for pos, ssku in enumerate(stoles[ckey], 1):
                     w.writerow([ssku, psku, color, cat, typ, sub, pos])
                     by_parent[psku].append(ssku)
+                    sql_rows.append((ssku, psku, color, cat, typ, sub, pos))
                     n += 1
     with open(mag_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -191,9 +241,13 @@ def main():
         for psku, sskus in by_parent.items():
             w.writerow([psku, ",".join(sskus)])
 
+    sql_path = os.path.join(a.out_dir, "stole_product_mapping.sql")
+    write_sql(sql_path, a.table, sql_rows, a.batch_size)
+
     print(f"Stoles: {sum(map(len, stoles.values()))} | Eligible parents: {sum(map(len, parents.values()))}")
     print(f"Mapping rows written: {n} -> {flat_path}")
     print(f"Parents with stoles:  {len(by_parent)} -> {mag_path}")
+    print(f"SQL (CREATE + INSERT): {sql_path}")
     for c in sorted(set(stoles) - set(parents)):
         print(f"  note: no eligible parents for color '{c}' ({len(stoles[c])} stoles)")
     if skipped:
